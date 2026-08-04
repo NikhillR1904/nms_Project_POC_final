@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="5"> <!-- auto refresh every 5 seconds -->
+<title>Enterprise Telecom NMS - Dashboard</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; }
+  body { background:linear-gradient(135deg,#3B3FA0 0%,#2196D9 100%); min-height:100vh; padding:28px; color:#fff; }
+  h1 { font-style:italic; margin-bottom:4px; }
+  .updated { font-size:13px; color:#DCE6FF; margin-bottom:22px; }
+  .cards { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:26px; }
+  .card { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.5);
+          border-radius:14px; padding:18px 26px; min-width:150px; }
+  .card .num { font-size:34px; font-weight:700; }
+  .card .lbl { font-size:13px; color:#E4ECFF; letter-spacing:1px; }
+  .num.ok { color:#7CFFB2; } .num.bad { color:#FF8A80; } .num.warn { color:#FFD54F; }
+  h2 { margin:18px 0 10px; font-size:20px; }
+  table { width:100%; border-collapse:collapse; background:rgba(255,255,255,.12);
+          border-radius:12px; overflow:hidden; }
+  th { background:#2E3192; padding:10px 12px; text-align:left; font-size:13px; letter-spacing:.5px; }
+  td { padding:9px 12px; font-size:14px; border-top:1px solid rgba(255,255,255,.15); }
+  .pill { padding:3px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+  .ONLINE { background:#1B5E20; } .FAULTY { background:#B71C1C; } .OFFLINE { background:#555; }
+  .CRITICAL { background:#B71C1C; } .WARNING { background:#E65100; } .INFO { background:#1565C0; }
+  .ACTIVE { background:#B71C1C; } .ACK { background:#F9A825; color:#222; } .CLEARED { background:#1B5E20; }
+  .bar { height:8px; border-radius:6px; background:rgba(255,255,255,.25); width:110px; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .bar span { display:block; height:100%; border-radius:6px; background:#7CFFB2; }
+  .bar span.high { background:#FF8A80; }
+</style>
+</head>
+<body>
+  <h1>Enterprise Telecom NMS &mdash; Live Dashboard</h1>
+  <div class="updated" id="updated">Loading...</div>
+
+  <div class="cards">
+    <div class="card"><div class="num" id="cTotal">-</div><div class="lbl">TOTAL DEVICES</div></div>
+    <div class="card"><div class="num ok" id="cOnline">-</div><div class="lbl">ONLINE</div></div>
+    <div class="card"><div class="num bad" id="cFaulty">-</div><div class="lbl">FAULTY</div></div>
+    <div class="card"><div class="num warn" id="cAlarms">-</div><div class="lbl">TOTAL ALARMS</div></div>
+    <div class="card"><div class="num bad" id="cActive">-</div><div class="lbl">ACTIVE ALARMS</div></div>
+  </div>
+
+  <h2>Devices</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th>
+      <th>CPU</th><th>Memory</th><th>Signal (dBm)</th><th>Temp (&deg;C)</th><th>Uptime %</th></tr></thead>
+    <tbody id="devBody"></tbody>
+  </table>
+
+  <h2>Alarms</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Device</th><th>Severity</th><th>Status</th><th>Time</th><th>Message</th></tr></thead>
+    <tbody id="almBody"></tbody>
+  </table>
+
+<script src="data.js"></script>
+<script>
+  function bar(v){
+    const cls = v > 85 ? 'high' : '';
+    return '<div class="bar"><span class="'+cls+'" style="width:'+v+'%"></span></div>'+v+'%';
+  }
+  try {
+    const d = nmsData;
+    document.getElementById('updated').textContent = 'Last updated by NMS: ' + d.updated + '  (page auto-refreshes every 5s)';
+    document.getElementById('cTotal').textContent  = d.summary.total;
+    document.getElementById('cOnline').textContent = d.summary.online;
+    document.getElementById('cFaulty').textContent = d.summary.faulty;
+    document.getElementById('cAlarms').textContent = d.summary.alarms;
+    document.getElementById('cActive').textContent = d.summary.active;
+
+    document.getElementById('devBody').innerHTML = d.devices.map(x =>
+      '<tr><td>'+x.id+'</td><td>'+x.name+'</td><td>'+x.type+'</td>'+
+      '<td><span class="pill '+x.status+'">'+x.status+'</span></td>'+
+      '<td>'+bar(x.cpu)+'</td><td>'+bar(x.mem)+'</td>'+
+      '<td>'+x.sig+'</td><td>'+x.temp+'</td><td>'+x.uptime+'%</td></tr>').join('');
+
+    document.getElementById('almBody').innerHTML = d.alarms.slice().reverse().map(a =>
+      '<tr><td>'+a.id+'</td><td>'+a.dev+'</td>'+
+      '<td><span class="pill '+a.sev+'">'+a.sev+'</span></td>'+
+      '<td><span class="pill '+a.status+'">'+a.status+'</span></td>'+
+      '<td>'+a.time+'</td><td>'+a.msg+'</td></tr>').join('');
+  } catch(e) {
+    document.getElementById('updated').textContent =
+      'No data yet - run the NMS program once (data.js not found).';
+  }
+</script>
+</body>
+</html>

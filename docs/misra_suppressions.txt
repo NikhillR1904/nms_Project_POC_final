@@ -1,0 +1,88 @@
+# =====================================================================
+#  MISRA / Cppcheck suppression list  -  Enterprise Telecom NMS (POC)
+# -
+#  Every entry here is a DELIBERATE, JUSTIFIED decision, not a way of
+#  hiding a defect. Each one names the rule, its MISRA category, and
+#  the reason. The full reasoning is in docs/MISRA_Deviations.md.
+# -
+#  Used automatically by:  make misra
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Rule 21.6 (Required) - the standard I/O functions shall not be used
+# Rule 21.10 (Required) - the standard time functions shall not be used
+# -
+# DEVIATION. This is a console application: its entire user interface
+# is printf/scanf, its persistence layer is fopen/fread/fwrite, and
+# every alarm and log entry carries a timestamp from time.h. Removing
+# these would remove the product. Both are contained: all I/O goes
+# through the module functions, and all time formatting goes through
+# nmsLocalTime().
+# ---------------------------------------------------------------------
+misra-c2012-21.6
+misra-c2012-21.10
+
+# ---------------------------------------------------------------------
+# Rule 1.4 (Required) - no use of emergent language features
+# -
+# DEVIATION, Windows builds only. localtime_s() is the C11 Annex K
+# bounds-checked function. It is the only thread-safe localtime on
+# MinGW; POSIX builds use localtime_r() instead. Isolated to the single
+# function nmsLocalTime() in src/thread/nms_thread.c.
+# ---------------------------------------------------------------------
+misra-c2012-1.4
+
+# ---------------------------------------------------------------------
+# Rule 17.3 (Required) - a function shall not be declared implicitly
+# -
+# FALSE POSITIVE. Cppcheck does not parse the system <pthread.h>, so it
+# believes pthread_create() is undeclared. It is declared: the file
+# includes <pthread.h> and GCC compiles it with
+# -Werror=implicit-function-declaration and no diagnostic.
+# ---------------------------------------------------------------------
+misra-c2012-17.3:src/thread/nms_thread.c
+
+# ---------------------------------------------------------------------
+# Rule 11.5 (Advisory) - no conversion from pointer-to-void
+# -
+# DEVIATION. Required by the pthreads API itself: a thread entry point
+# must have the signature void *(*)(void *), so the argument has to be
+# cast back to its real type. Confined to one line of pollWorker().
+# ---------------------------------------------------------------------
+misra-c2012-11.5:src/thread/nms_thread.c
+
+# ---------------------------------------------------------------------
+# Rule 8.7 (Advisory) - objects/functions used in one file should be static
+# -
+# DEVIATION. hashIsStale(), hashCount() and hashLongestChain() are used
+# by tests/test_integration.c, which is a separate translation unit.
+# Making them static would make the hash table untestable.
+# ---------------------------------------------------------------------
+misra-c2012-8.7:src/device/device_hash.c
+
+# ---------------------------------------------------------------------
+# Rule 15.5 (Advisory) - a function should have a single point of exit
+# -
+# DEVIATION. The code uses guard clauses: invalid input, access denial
+# and "not found" return immediately at the top of a function. The
+# single-exit alternative needs a result variable and several levels of
+# nesting, which measurably hurts readability in a teaching codebase.
+# MISRA classes this rule as Advisory precisely because the trade-off
+# is a matter of engineering judgement.
+# ---------------------------------------------------------------------
+misra-c2012-15.5
+
+# ---------------------------------------------------------------------
+# misra-config - "Variable 'Device' / 'Alarm' / 'User' is unknown"
+# -
+# FALSE POSITIVE / TOOL LIMITATION. Not a MISRA rule at all - it is the
+# addon telling us it could not resolve a typedef name that appears
+# inside sizeof() while reading cppcheck's dump file, e.g.
+# -
+#     fread(devices, sizeof(Device), (size_t)deviceCount, fp)
+# -
+# Device, Alarm and User are ordinary typedefs declared in
+# include/nms_types.h, which every one of these files includes. GCC
+# compiles all three lines with -Wall -Wextra and no diagnostic.
+# ---------------------------------------------------------------------
+misra-config
